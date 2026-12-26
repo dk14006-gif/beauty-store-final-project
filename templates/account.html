@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block content %}<div class="content-wrap"><h1>My account</h1><div class="simple-card"><p>{{ user.first_name }} {{ user.last_name }}</p><p>{{ user.email }}</p><p>{{ user.phone_number or 'Phone not provided' }}</p><p>{{ user.adress or 'Address not provided' }}</p><a class="btn" href="/orders">View my orders</a></div></div>{% endblock %}
