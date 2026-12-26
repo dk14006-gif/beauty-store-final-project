@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="content-wrap">
+<a href="{{ url_for('admin') }}">← Admin dashboard</a>
+<h1 style="margin:24px 0">Store reports</h1>
+<nav style="display:flex;gap:8px;flex-wrap:wrap">
+{% for title in titles %}<a class="btn{% if loop.index0 != index %} btn-light{% endif %}" href="?report={{ loop.index0 }}">{{ title }}</a>{% endfor %}
+</nav>
+<h2 style="margin:28px 0 12px">{{ titles[index] }}</h2>
+<p>{{ rows|length }} rows · <a style="text-decoration:underline" href="?report={{ index }}&amp;csv=1">Download CSV</a></p>
+<p class="small">Amounts in KGS. Product rankings exclude cancelled orders. Category counts include subcategories.</p>
+<div style="overflow:auto;margin:18px 0"><table><thead><tr>{% for k in columns %}<th>{{ k|replace('_',' ')|title }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in rows %}<tr>{% for k in columns %}<td>{{ row[k] if row[k] is not none else '—' }}</td>{% endfor %}</tr>{% else %}<tr><td colspan="{{ columns|length }}">No matching records.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

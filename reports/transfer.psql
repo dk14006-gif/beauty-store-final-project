@@ -1,0 +1,13 @@
+-- Run from psql in a writable folder. Use a fresh directory for every run.
+\set ON_ERROR_STOP on
+\conninfo
+\dt
+\d public.products
+BEGIN;
+CREATE TEMP TABLE price_import(sku text PRIMARY KEY, price numeric(10,2) CHECK(price>=0));
+\copy (SELECT sku,price FROM public.product_variants ORDER BY sku) TO 'beauty_prices.csv' WITH (FORMAT csv, HEADER true, DELIMITER ';', NULL 'NULL', ENCODING 'UTF8')
+\copy price_import(sku,price) FROM 'beauty_prices.csv' WITH (FORMAT csv, HEADER true, DELIMITER ';', NULL 'NULL', ENCODING 'UTF8')
+SELECT count(*) AS imported FROM price_import;
+SELECT count(*) AS mismatches FROM price_import a FULL JOIN public.product_variants b USING(sku)
+ WHERE a.price IS DISTINCT FROM b.price;
+ROLLBACK;

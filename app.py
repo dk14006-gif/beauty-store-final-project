@@ -409,6 +409,7 @@ def forbidden(e): return render_template("message.html",title="Access denied",me
 
 @app.errorhandler(404)
 def not_found(e): return render_template("message.html",title="Page not found",message="The page you are looking for does not exist."),404
-
+from reports import register_reports
+register_reports(app, db, admin_required)
 if __name__=="__main__":
     app.run(debug=True)
