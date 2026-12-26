@@ -1,179 +1,120 @@
 # Beauty Store — Database Final Project
 
-## Author
-Kasiet Dokturbaeva
+**Author** · Kasiet Dokturbaeva
 
-## Project Description
+Beauty Store is a university project that connects a Flask storefront to PostgreSQL. Customers can compare cosmetics, choose a product variant and place an order. Administrators can update order statuses and explore sales and inventory through six SQL reports.
 
-Beauty Store is a web-based e-commerce application
-designed for selling cosmetics and skincare products.
+The demo includes **40 products, 60 variants and 15 brands**. Sizes, ingredients and reviews are illustrative. Checkout simulates payment and processes no real transactions.
 
-The main objective of this project is to demonstrate
-relational database management and integration
-with a functional web application using PostgreSQL
-and Python Flask.
+## Run locally
 
-## Technologies Used
+These commands use macOS or Linux. Install Git, Python 3 with pip and venv, and PostgreSQL. Start PostgreSQL and make sure you have a database role that can create tables in your demo database.
 
-- Python
-- Flask
-- PostgreSQL
-- Psycopg2
-- HTML5
-- CSS3
-- Jinja2
-- Werkzeug
-- Python-dotenv
-
-## Main Features
-
-### Customer Features
-
-- User registration and authentication
-- Product catalog
-- Product search
-- Filtering by brand, category and skin type
-- Product details and ingredients
-- Shopping cart management
-- Automatic price calculation
-- Order placement
-- Order history
-- Product reviews and ratings
-- Inventory availability tracking
-
-### Administrator Features
-
-- Admin dashboard
-- Product statistics
-- Customer statistics
-- Order management
-- Revenue statistics
-- Order status updates
-
-## Database Structure
-
-The PostgreSQL database consists of 17 tables:
-
-1. brands
-2. cart
-3. cart_items
-4. categories
-5. ingredients
-6. inventory
-7. order_items
-8. orders
-9. product_ingredients
-10. product_skin_concerns
-11. product_skin_types
-12. product_variants
-13. products
-14. reviews
-15. skin_concerns
-16. skin_types
-17. users
-
-## Database Concepts
-
-- Relational database design
-- Primary and foreign keys
-- One-to-many relationships
-- Many-to-many relationships
-- CRUD operations
-- SQL JOIN operations
-- Aggregate functions
-- Filtering and sorting
-- Database constraints
-- Transaction management
-- Data integrity
-
-## Security
-
-- Password hashing
-- User authentication
-- Role-based access control
-- Parameterized SQL queries
-- Environment variables for database credentials
-- Restricted access to the administrator dashboard
-
-## Installation and Setup
-
-### 1. Prerequisites
-
-- Python 3
-- PostgreSQL
-- pip
-
-### 2. Create a virtual environment
+### 1. Download the project and install dependencies
 
 ```bash
+git clone https://github.com/dk14006-gif/beauty-store-final-project.git
+cd beauty-store-final-project
 python3 -m venv venv
 source venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-### 3. Install dependencies
+Run all subsequent terminal commands from this directory with the environment active. Flask uses Jinja2 for HTML templates, Werkzeug for password hashing, psycopg2 for SQL queries and python-dotenv for local settings.
+
+### 2. Load the demo database once
+
+In pgAdmin, create an **empty** database named `beauty_store_test`. Right-click it, open **Query Tool** and confirm the connection name. Open [database/beauty_store_demo.sql](database/beauty_store_demo.sql) and execute the entire file once. The final result should show 40 products, 60 variants and 15 brands.
+
+If you prefer the command line, use the following instead of pgAdmin. Replace YOUR_ROLE with your PostgreSQL username.
 
 ```bash
-python3 -m pip install -r requirements.txt
+createdb -h localhost -U YOUR_ROLE beauty_store_test
+psql -h localhost -U YOUR_ROLE -d beauty_store_test -v ON_ERROR_STOP=1 -f database/beauty_store_demo.sql
 ```
 
-### 4. Database setup
+The dump includes the catalog and descriptions. If you already imported it successfully, continue to step 3.
 
-Create a PostgreSQL database named beauty_store.
+### 3. Configure Flask
 
-Import the provided SQL database dump into
-the newly created database.
+Create a file named `.env` beside [app.py](app.py). Replace the example credentials with your own.
 
-### 5. Environment configuration
+```dotenv
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=beauty_store_test
+DB_USER=YOUR_ROLE
+DB_PASSWORD=YOUR_LOCAL_PASSWORD
+```
 
-Create a .env file in the project root directory.
-
-Configure the PostgreSQL connection credentials
-and application secret key according to app.py.
-
-### 6. Run the application
+For a new setup, run this command **once** to append a random session key to the file.
 
 ```bash
-python3 app.py
+python -c 'import secrets; print("SECRET_KEY=" + secrets.token_hex(32))' >> .env
 ```
 
-Open the application in your browser:
+If you already have a local configuration, keep your existing key and check the database name. Keep credentials and the key out of Git.
 
-http://127.0.0.1:5000
+### 4. Check the reports and start the server
 
-## Business Logic
+```bash
+python -m reports.check
+python app.py
+```
 
-When a customer places an order, the application:
+The check runs six read-only queries, loads the report template, checks the route and verifies that anonymous requests are blocked. Expect `6 reports OK. Anonymous access blocked.` The report module is already connected. Skip the manual integration steps in the reports folder.
 
-1. Checks product availability.
-2. Calculates the total amount.
-3. Creates an order.
-4. Stores order items.
-5. Updates inventory quantities.
-6. Clears the shopping cart.
+Open [the storefront](http://127.0.0.1:5000/). Use the development server locally only. Press Ctrl+C to stop it.
 
-## Testing
+### 5. Create a local administrator
 
-The following functionality has been manually tested:
+The imported accounts have disabled credentials. [Register](http://127.0.0.1:5000/register) a new account with a password of at least eight characters. To try the customer workflow first, visit [Shop](http://127.0.0.1:5000/shop), add a variant to the bag, check out and open **My orders**.
 
-- User registration and login
-- Product search and filtering
-- Shopping cart operations
-- Order placement
-- Inventory updates
-- Product reviews
-- Administrator dashboard
-- Order status management
-- Customer access restrictions
+For administrator access, open Query Tool in the same demo database. Replace the example email with the lowercase email you just registered.
 
-## Payment Information
+```sql
+UPDATE public.users
+SET role = 'admin'
+WHERE email = 'your-demo-account@example.com'
+RETURNING user_id, email, role;
+```
 
-Payment methods are implemented for educational
-and demonstration purposes only.
-No real financial transactions are processed.
+Confirm that exactly one row shows your account. If no row appears, check the email and database name. Sign out and sign back in to refresh the navigation. Open [Admin dashboard](http://127.0.0.1:5000/admin) and select **Store reports**.
 
-## Project Purpose
+## Administrator reports
 
-This project was developed as a university
-database management final project to demonstrate
-the practical application of SQL, relational
-database design and backend development.
+Each tab on [Store reports](http://127.0.0.1:5000/admin/reports) runs a query from [reports.sql](reports/reports.sql). Select **Download CSV** to export the current result with column headings.
+
+| Report | Question answered |
+| --- | --- |
+| Best sellers | Which products rank highest by units sold in each category, excluding cancelled orders? |
+| Category tree | How many active products belong to each category, including its subcategories? |
+| Brand prices | How do product counts and prices vary by brand? |
+| Order status | How many orders fall into each status by month? |
+| Sales and reviews | Which products have sales, reviews, both or neither? |
+| Stock audit | Which variants need restocking or a check of their inventory record or SKU? |
+
+The reports use joins, aggregates, recursive common table expressions, window functions and set operations. Additional exercises are available in [practice.sql](reports/practice.sql) and [transfer.psql](reports/transfer.psql). Neither is required for startup.
+
+## How the database works
+
+The schema groups 17 tables by responsibility.
+
+| Area | Tables |
+| --- | --- |
+| Catalog | `brands`, `categories`, `products`, `product_variants`, `inventory` |
+| Ingredients | `ingredients`, `product_ingredients` |
+| Skin profiles | `skin_types`, `skin_concerns`, `product_skin_types`, `product_skin_concerns` |
+| Customers and feedback | `users`, `reviews` |
+| Shopping and checkout | `cart`, `cart_items`, `orders`, `order_items` |
+
+A product can have several variants with different prices and stock levels. Linking tables let products share ingredients, skin types and concerns. Primary and foreign keys connect the records.
+
+During checkout the application checks availability, calculates the total, creates the order and its line items, updates inventory and clears the cart in a transaction. Order items retain the unit price used at checkout.
+
+## Verification checklist
+
+- **Search** — Enter `L'Oreal` in Shop. The demo catalog returns four products. The search passes values separately through psycopg2 parameters. The apostrophe checks ordinary text handling and does not establish application-wide security.
+- **Customer access** — Use a separate customer account to open `/admin`. Expect an access denial. Check that the same account cannot download a report from `/admin/reports?report=0&csv=1`.
+- **Checkout** — Order one item, check the order history and confirm the stock change for the selected variant. Submit a product rating and review.
+- **Administration** — Change a demo order status, save and reload. Open Best sellers and compare the downloaded CSV with the displayed rows. Counts may change after new orders.
